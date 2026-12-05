@@ -33,6 +33,9 @@ class EvidenceTests(TestCase):
         )
 
     def add(self, body="x", point=None, **kwargs):
+        if point is not None:
+            for key, value in device_fix().items():
+                kwargs.setdefault(key, value)
         return EvidenceEntry.objects.create(
             site=self.site,
             author=self.user,
@@ -204,7 +207,6 @@ class LocationProvenanceTests(TestCase):
         from registry.models import EvidenceEntry
 
         e = self.entry(location=self.near)
-        self.entry(body_extra=None) if False else None
         e.location_accuracy_m = 99.0
         self.assertEqual(e.compute_hash(), e.content_hash)
         self.assertEqual(EvidenceEntry.verify_chain(self.site), [])
@@ -213,3 +215,17 @@ class LocationProvenanceTests(TestCase):
         from django.core.management import call_command
 
         call_command("makemigrations", "registry", check=True, dry_run=True, verbosity=0)
+
+
+def device_fix(**overrides):
+    """What the device's location service gives a located entry: where the location came
+    from, how accurate it was, and when it was taken. Fresh each time it is called."""
+    from django.utils import timezone as _timezone
+
+    fix = {
+        "location_source": "device",
+        "location_accuracy_m": 10.0,
+        "location_fixed_at": _timezone.now(),
+    }
+    fix.update(overrides)
+    return fix

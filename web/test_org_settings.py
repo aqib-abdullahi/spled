@@ -145,7 +145,7 @@ class OrgSettingsTests(TestCase):
         )
         far = {
             "kind": "note", "body": "Moved on", "tags": "",
-            "latitude": 9.5, "longitude": 7.9, "new_status": "delayed",
+            "latitude": 9.5, "longitude": 7.9, "accuracy": 10, "fix_age": 2, "new_status": "delayed",
         }
         evidence = reverse("evidence_new", args=[site.pk])
         self.login("editor")

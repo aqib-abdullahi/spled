@@ -192,8 +192,8 @@ class SitesPageTests(TestCase):
         self.assertEqual(theirs.name, "Theirs")
 
 class SiteDetailTests(TestCase):
-    NEAR = {"latitude": 9.0701, "longitude": 7.4001}
-    FAR = {"latitude": 9.5, "longitude": 7.9}
+    NEAR = {"latitude": 9.0701, "longitude": 7.4001, "accuracy": 10, "fix_age": 2}
+    FAR = {"latitude": 9.5, "longitude": 7.9, "accuracy": 10, "fix_age": 2}
 
     def setUp(self):
         self.org = Organisation.objects.create(
@@ -234,7 +234,7 @@ class SiteDetailTests(TestCase):
     def test_detail_shows_site_and_evidence(self):
         EvidenceEntry.objects.create(
             site=self.site, author=self.users["editor"], kind="note",
-            body="Poured foundations", location=Point(7.4001, 9.0701, srid=4326),
+            body="Poured foundations", location=Point(7.4001, 9.0701, srid=4326), **device_fix(),
         )
         self.login("editor")
         r = self.client.get(self.detail())
@@ -435,3 +435,17 @@ class TypedLocationTests(TestCase):
         page = self.client.get(reverse("how_it_works"))
         self.assertContains(page, "100 metres")
         self.assertContains(page, "can never verify an entry")
+
+
+def device_fix(**overrides):
+    """What the device's location service gives a located entry: where the location came
+    from, how accurate it was, and when it was taken. Fresh each time it is called."""
+    from django.utils import timezone as _timezone
+
+    fix = {
+        "location_source": "device",
+        "location_accuracy_m": 10.0,
+        "location_fixed_at": _timezone.now(),
+    }
+    fix.update(overrides)
+    return fix

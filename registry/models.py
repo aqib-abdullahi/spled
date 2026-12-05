@@ -161,8 +161,6 @@ class EvidenceEntry(models.Model):
     location = gis.PointField(srid=4326, null=True, blank=True)
     distance_to_site_m = models.FloatField(null=True, blank=True, editable=False)
     verified_on_site = models.BooleanField(default=False, editable=False)
-    # Where the location came from. Blank means recorded before this was kept, or no
-    # location. Only "device" can lead to "verified on site".
     location_source = models.CharField(max_length=20, blank=True, default="", editable=False)
     location_accuracy_m = models.FloatField(null=True, blank=True, editable=False)
     location_fixed_at = models.DateTimeField(null=True, blank=True, editable=False)

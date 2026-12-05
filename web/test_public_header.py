@@ -167,3 +167,15 @@ class WeightTests(TestCase):
         block = self.css()[self.css().index("Step 63"):]
         self.assertIn("b, strong { font-weight: 600; }", block)
         self.assertIn(".fa-solid.icon-sm { font-size: 16px; }", block)
+
+
+
+class BrandTests(TestCase):
+    def test_the_public_header_brand_is_just_the_logo_and_the_name(self):
+        for name in ("home", "projects", "public_map", "about", "how_it_works", "contact"):
+            with self.subTest(page=name):
+                html = self.client.get(reverse(name)).content.decode()
+                header = html.split('<header class="appbar">', 1)[1].split("</header>", 1)[0]
+                self.assertIn("Spled", header)
+                self.assertNotIn("public record", header.lower())
+                self.assertNotIn("pubtag", header)

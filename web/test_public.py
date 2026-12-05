@@ -59,7 +59,7 @@ class PublicPortalTests(TestCase):
     def test_staff_names_and_emails_never_appear(self):
         EvidenceEntry.objects.create(
             site=self.public, author=self.staff, kind="note", body="Poured foundations",
-            location=Point(7.4001, 9.0701, srid=4326),
+            location=Point(7.4001, 9.0701, srid=4326), **device_fix(),
         )
         for url in (reverse("projects"), reverse("project", args=[self.public.pk])):
             r = self.client.get(url)
@@ -69,7 +69,7 @@ class PublicPortalTests(TestCase):
     def test_project_page_shows_verified_evidence(self):
         EvidenceEntry.objects.create(
             site=self.public, author=self.staff, kind="note", body="Poured foundations",
-            location=Point(7.4001, 9.0701, srid=4326),
+            location=Point(7.4001, 9.0701, srid=4326), **device_fix(),
         )
         r = self.client.get(reverse("project", args=[self.public.pk]))
         self.assertContains(r, "Poured foundations")
@@ -88,3 +88,17 @@ class PublicPortalTests(TestCase):
         make_site(self.org, "Private Road")
         self.client.login(username="secret.person@example.com", password="pw12345678")
         self.assertNotContains(self.client.get(reverse("projects")), "Private Road")
+
+
+def device_fix(**overrides):
+    """What the device's location service gives a located entry: where the location came
+    from, how accurate it was, and when it was taken. Fresh each time it is called."""
+    from django.utils import timezone as _timezone
+
+    fix = {
+        "location_source": "device",
+        "location_accuracy_m": 10.0,
+        "location_fixed_at": _timezone.now(),
+    }
+    fix.update(overrides)
+    return fix

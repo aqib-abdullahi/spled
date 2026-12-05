@@ -5,7 +5,7 @@ import os
 try:
     from cryptography.exceptions import InvalidTag
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-except ImportError as exc:  # pragma: no cover
+except ImportError as exc:
     raise ImportError(
         "Backups need the cryptography package. Run: pip install -r requirements-prod.txt"
     ) from exc

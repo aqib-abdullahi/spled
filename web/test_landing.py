@@ -86,3 +86,19 @@ class FaqBehaviourTests(TestCase):
         block = css[css.index("Step 67"):]
         self.assertIn(".lp-head-center", block)
         self.assertIn(".lp-faq details[open]", block)
+
+
+
+class NoPublicRecordWordsTests(TestCase):
+    def test_the_landing_title_description_and_label_no_longer_say_public_record(self):
+        import re
+
+        html = self.client.get(reverse("home")).content.decode()
+        title = re.search(r"<title>(.*?)</title>", html, re.S).group(1)
+        description = re.search(r'<meta name="description" content="([^"]*)"', html).group(1)
+        label = re.search(r'<span class="eyebrow">(.*?)</span>', html, re.S).group(1)
+        for part, text in (("title", title), ("description", description), ("label", label)):
+            with self.subTest(part=part):
+                self.assertNotIn("public record", text.lower())
+        self.assertIn("project status you can check", title.lower())
+        self.assertEqual(label.strip(), "Dated, located evidence")

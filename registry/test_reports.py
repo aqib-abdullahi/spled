@@ -80,7 +80,7 @@ class PortfolioTests(TestCase):
         return EvidenceEntry.objects.create(
             site=site or self.site, author=author or self.user, kind="note", body="x",
             needs_review=needs_review,
-            location=Point(7.4001, 9.0701, srid=4326) if located else None,
+            location=Point(7.4001, 9.0701, srid=4326) if located else None, **(device_fix() if located else {}),
         )
 
     def table(self):
@@ -226,7 +226,7 @@ class SiteReportTests(TestCase):
         Milestone.objects.create(
             site=self.site, title="Grid connection", due_date=datetime.date(2027, 1, 12), position=1
         )
-        self.add("Poured foundations", location=Point(7.4001, 9.0701, srid=4326))
+        self.add("Poured foundations", location=Point(7.4001, 9.0701, srid=4326), **device_fix())
         md = self.md()
         for text in (
             "# Riverside", "**Status:** Planned", "**Owner:** Energy Agency",
@@ -279,3 +279,17 @@ class PhotoReportTests(TestCase):
         md = render_markdown(build_site_report(site))
         self.assertIn("Photo fingerprints (SHA-256):", md)
         self.assertIn(f"`{processed.sha256}`", md)
+
+
+def device_fix(**overrides):
+    """What the device's location service gives a located entry: where the location came
+    from, how accurate it was, and when it was taken. Fresh each time it is called."""
+    from django.utils import timezone as _timezone
+
+    fix = {
+        "location_source": "device",
+        "location_accuracy_m": 10.0,
+        "location_fixed_at": _timezone.now(),
+    }
+    fix.update(overrides)
+    return fix

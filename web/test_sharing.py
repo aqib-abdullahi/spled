@@ -49,7 +49,7 @@ class ShareBase(TestCase):
         Milestone.objects.create(site=self.site, title="Site survey")
         self.entry = EvidenceEntry.objects.create(
             site=self.site, author=self.users["editor"], kind="note",
-            body="Poured foundations", location=Point(7.4001, 9.0701, srid=4326),
+            body="Poured foundations", location=Point(7.4001, 9.0701, srid=4326), **device_fix(),
         )
         EvidenceEntry.objects.create(
             site=self.site, author=self.users["contractor"], kind="note",
@@ -456,3 +456,17 @@ class SharePhotoTests(ShareBase):
         self.assertEqual(self.client.get(self.photo_url(raw, photo)).status_code, 404)
         self.client.post(self.url(raw), {"password": "correct horse"})
         self.assertEqual(self.client.get(self.photo_url(raw, photo)).status_code, 200)
+
+
+def device_fix(**overrides):
+    """What the device's location service gives a located entry: where the location came
+    from, how accurate it was, and when it was taken. Fresh each time it is called."""
+    from django.utils import timezone as _timezone
+
+    fix = {
+        "location_source": "device",
+        "location_accuracy_m": 10.0,
+        "location_fixed_at": _timezone.now(),
+    }
+    fix.update(overrides)
+    return fix

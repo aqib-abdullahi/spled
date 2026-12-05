@@ -23,23 +23,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv()
 
 env = environ.Env()
-# environ.Env.read_env(BASE_DIR / ".env")
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
-
-# SECURITY WARNING: keep the secret key used in production secret!
-# SECRET_KEY now comes from the environment (see the end of this file).
-
-# SECURITY WARNING: don't run with debug turned on in production!
-# DEBUG = env.bool("DEBUG", default=True)
 DEBUG = os.getenv("DEBUG", "False")
 
-# ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "127.0.0.1:8000")
 
-# CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=["https://boots-subtext-mossy.ngrok-free.dev", "https://127.0.0.1"])
-# CSRF_COOKIE_SECURE = True
 CSRF_TRUSTED_ORIGINS = ["https://boots-subtext-mossy.ngrok-free.dev", "https://127.0.0.1"]
 
 
@@ -165,7 +153,7 @@ if "test" in sys.argv:
     # Fast, insecure hashing for the test run only.
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
-# --- GeoDjango libraries on Windows (OSGeo4W) ---
+
 if os.name == "nt":
     import glob
 
@@ -199,11 +187,10 @@ PASSWORD_RESET_TIMEOUT = 60 * 60 * 2
 EMAIL_VERIFY_MAX_AGE = 3 * 24 * 60 * 60
 
 
-# ===== Security hardening (Step 34) =====
-# Everything below overrides earlier values. Secrets and switches come from .env.
-import sys  # noqa: E402
 
-from django.core.exceptions import ImproperlyConfigured  # noqa: E402
+import sys 
+
+from django.core.exceptions import ImproperlyConfigured  
 
 DEBUG = env.bool("DEBUG", default=False)
 
@@ -242,12 +229,12 @@ EMAIL_BACKEND = env(
         else "django.core.mail.backends.smtp.EmailBackend"
     ),
 )
-EMAIL_HOST = env("EMAIL_HOST", default="")
-EMAIL_PORT = env.int("EMAIL_PORT", default=587)
-EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
-EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
-EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Spled <no-reply@spled.local>")
+EMAIL_HOST = os.getenv("EMAIL_HOST", default="")
+EMAIL_PORT = os.getenv("EMAIL_PORT", default=587)
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", default=True)
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", default="Spled <no-reply@spled.local>")
 
 INSTALLED_APPS += ["security"]
 MIDDLEWARE += [
@@ -261,11 +248,10 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True) and "test" not in sys.argv
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    SECURE_HSTS_SECONDS = env.int("HSTS_SECONDS", default=3600)  # raise once HTTPS is proven
+    SECURE_HSTS_SECONDS = env.int("HSTS_SECONDS", default=3600)  
     if env.bool("BEHIND_PROXY", default=False):
         SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
         TRUSTED_PROXY_COUNT = env.int("TRUSTED_PROXY_COUNT", default=1)
-    # Deliberately left off: applying HSTS to every subdomain, and browser preload lists.
     SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
 
 
@@ -274,8 +260,8 @@ INSTALLED_APPS += ["twofactor"]
 
 MIDDLEWARE += ["web.timezone_middleware.UserTimezoneMiddleware"]
 
-# Step 39: map tiles. Provider-neutral; OpenStreetMap is the development default.
-from config.map_tiles import (  # noqa: E402
+
+from config.map_tiles import (  
     DEFAULT_ATTRIBUTION,
     DEFAULT_MAX_ZOOM,
     DEFAULT_TILE_SIZE,
@@ -291,23 +277,21 @@ validate_tile_settings(
     MAP_TILE_URL, MAP_TILE_ATTRIBUTION, MAP_TILE_MAX_ZOOM, MAP_TILE_SIZE, DEBUG
 )
 
-# Step 43: public contact address, shown on /contact/. Leave empty until one exists.
+
 CONTACT_EMAIL = env("CONTACT_EMAIL", default="")
 
-# Step 48: production static files.
-# Django's dev server serves static/ for you; a real server does not. collectstatic
-# copies every static file into STATIC_ROOT, and WhiteNoise serves them from there.
+
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 if not DEBUG:
     try:
-        import whitenoise  # noqa: F401
+        import whitenoise 
     except ImportError:
         raise ImproperlyConfigured(
             "DEBUG is off, so WhiteNoise is needed to serve static files. "
             "Run: pip install -r requirements-prod.txt"
         )
-    # WhiteNoise must sit directly after SecurityMiddleware.
+
     MIDDLEWARE.insert(
         MIDDLEWARE.index("django.middleware.security.SecurityMiddleware") + 1,
         "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -317,9 +301,7 @@ if not DEBUG:
         "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
     }
 
-# Step 49: where evidence photos live.
-# "local" keeps them in private_media/ on disk (development).
-# "r2" keeps them in a private Cloudflare R2 bucket, so they survive restarts and redeploys.
+
 PHOTO_STORAGE = env("PHOTO_STORAGE", default="local")
 if "test" in sys.argv:
     PHOTO_STORAGE = "local"  # tests must never touch a real bucket
@@ -328,26 +310,24 @@ R2_ACCESS_KEY_ID = env("R2_ACCESS_KEY_ID", default="")
 R2_SECRET_ACCESS_KEY = env("R2_SECRET_ACCESS_KEY", default="")
 R2_PHOTO_BUCKET = env("R2_PHOTO_BUCKET", default="")
 
-# Step 50: backups. Dumps contain everything, so keep this folder out of Git.
-BACKUP_DIR = env("BACKUP_DIR", default="")  # empty means backups/ in the project folder
-PG_BIN_DIR = env("PG_BIN_DIR", default="")  # folder with pg_dump and pg_restore, if not on PATH
 
-# Step 49c: say so when photos stay on a local disk that persists (a VPS, an attached volume).
-# Silences the spled.W001 deploy warning. It is a claim the app cannot verify:
-# only set it if the disk really survives restarts and redeploys.
+BACKUP_DIR = env("BACKUP_DIR", default="")  
+PG_BIN_DIR = env("PG_BIN_DIR", default="") 
+
+
 PHOTOS_ON_PERSISTENT_DISK = env.bool("PHOTOS_ON_PERSISTENT_DISK", default=False)
 
-# Step 51: off-site encrypted backups. Backups go to their own bucket with their own token.
+
 BACKUP_ENCRYPTION_KEY = env("BACKUP_ENCRYPTION_KEY", default="")  # make one: manage.py backup_key
 R2_BACKUP_BUCKET = env("R2_BACKUP_BUCKET", default="")
 R2_BACKUP_ACCESS_KEY_ID = env("R2_BACKUP_ACCESS_KEY_ID", default="")
 R2_BACKUP_SECRET_ACCESS_KEY = env("R2_BACKUP_SECRET_ACCESS_KEY", default="")
 
-# Step 52: running as a container on a host such as Render.
-from config.db_engine import use_postgis  # noqa: E402
-from config.hosts import render_hosts  # noqa: E402
 
-use_postgis(DATABASES)  # a provider's plain postgres:// URL still gets the PostGIS engine
+from config.db_engine import use_postgis 
+from config.hosts import render_hosts 
+
+use_postgis(DATABASES) 
 
 _render_hosts, _render_origins = render_hosts(os.environ.get("RENDER_EXTERNAL_HOSTNAME", ""))
 ALLOWED_HOSTS = list(ALLOWED_HOSTS) + [h for h in _render_hosts if h not in ALLOWED_HOSTS]
@@ -355,11 +335,9 @@ CSRF_TRUSTED_ORIGINS = list(CSRF_TRUSTED_ORIGINS) + [
     o for o in _render_origins if o not in CSRF_TRUSTED_ORIGINS
 ]
 
-# Health checks arrive over plain http from inside the host's network. Only these paths
-# skip the HTTPS redirect.
+
 SECURE_REDIRECT_EXEMPT = [r"^livez/?$", r"^healthz/?$"]
 
-# Only needed if the system libraries are somewhere unusual (Linux).
 if env("GDAL_LIBRARY_PATH", default=""):
     GDAL_LIBRARY_PATH = env("GDAL_LIBRARY_PATH")
 if env("GEOS_LIBRARY_PATH", default=""):

@@ -20,8 +20,6 @@ TRIGGER_SQL = (
 )
 
 
-# ---------- finding things ----------
-
 def default_dir():
     configured = getattr(settings, "BACKUP_DIR", "")
     return Path(configured) if configured else Path(settings.BASE_DIR) / "backups"
@@ -49,7 +47,6 @@ def find_tool(name):
     return path
 
 
-# ---------- connection details ----------
 
 def connection_parts(alias="default"):
     db = settings.DATABASES[alias]

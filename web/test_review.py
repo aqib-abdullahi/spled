@@ -6,7 +6,7 @@ from accounts.models import User
 from organisations.models import Membership, Organisation
 from registry.models import EvidenceEntry, EvidenceReview, Site
 
-NEAR = {"latitude": 9.0701, "longitude": 7.4001}
+NEAR = {"latitude": 9.0701, "longitude": 7.4001, "accuracy": 10, "fix_age": 2}
 
 
 def make_site(org, name, **kwargs):
@@ -36,7 +36,7 @@ class ReviewFlowTests(TestCase):
     def pending(self, body="Trench dug"):
         return EvidenceEntry.objects.create(
             site=self.site, author=self.users["contractor"], kind="note", body=body,
-            needs_review=True, location=Point(7.4001, 9.0701, srid=4326),
+            needs_review=True, location=Point(7.4001, 9.0701, srid=4326), **device_fix(),
         )
 
     def log(self, role, **extra):
@@ -154,3 +154,17 @@ class ReviewFlowTests(TestCase):
         )
         self.login("field")
         self.assertNotContains(self.client.get(reverse("sites")), 'class="count"')
+
+
+def device_fix(**overrides):
+    """What the device's location service gives a located entry: where the location came
+    from, how accurate it was, and when it was taken. Fresh each time it is called."""
+    from django.utils import timezone as _timezone
+
+    fix = {
+        "location_source": "device",
+        "location_accuracy_m": 10.0,
+        "location_fixed_at": _timezone.now(),
+    }
+    fix.update(overrides)
+    return fix

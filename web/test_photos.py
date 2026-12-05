@@ -14,8 +14,8 @@ from registry.photos import process_image
 from registry.testing import image_bytes
 
 TMP = tempfile.mkdtemp()
-NEAR = {"latitude": 9.0701, "longitude": 7.4001}
-FAR = {"latitude": 9.5, "longitude": 7.9}
+NEAR = {"latitude": 9.0701, "longitude": 7.4001, "accuracy": 10, "fix_age": 2}
+FAR = {"latitude": 9.5, "longitude": 7.9, "accuracy": 10, "fix_age": 2}
 
 
 def tearDownModule():
@@ -49,7 +49,7 @@ class PhotoUploadTests(TestCase):
         self.client.login(username=f"{role}@example.com", password="pw12345678")
         data = {
             "kind": "photo", "body": "Panels in", "tags": "",
-            "latitude": NEAR["latitude"], "longitude": NEAR["longitude"],
+            "latitude": NEAR["latitude"], "longitude": NEAR["longitude"], "accuracy": NEAR["accuracy"], "fix_age": NEAR["fix_age"],
             "new_status": "",
         }
         data.update(extra)
